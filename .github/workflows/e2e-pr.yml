@@ -1,0 +1,76 @@
+name: E2E (PR)
+
+on:
+  pull_request:
+    types: [ready_for_review, synchronize, reopened]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Playwright (changed specs)
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      NODE_ENV: test
+      CI: "true"
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Compute changed specs
+        id: specs
+        run: |
+          base="origin/${{ github.event.pull_request.base.ref }}"
+          git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.ref }}"
+          changed=$(git diff --name-only --diff-filter=AM "$base...HEAD" -- 'tests/*.spec.ts' | tr '\n' ' ')
+          echo "Changed specs: ${changed:-<none>}"
+          echo "list=$changed" >> "$GITHUB_OUTPUT"
+          if [ -z "$changed" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::No e2e spec changes in this PR — skipping Playwright run."
+          fi
+
+      - name: Install dependencies
+        if: steps.specs.outputs.skip != 'true'
+        run: npm ci
+
+      - name: Install Playwright browsers
+        if: steps.specs.outputs.skip != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright (changed specs)
+        if: steps.specs.outputs.skip != 'true'
+        run: npx playwright test ${{ steps.specs.outputs.list }}
+
+      - name: Upload Playwright HTML report
+        if: always() && steps.specs.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-pr-${{ github.event.pull_request.number }}
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Upload Playwright results (videos + traces)
+        if: always() && steps.specs.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results-pr-${{ github.event.pull_request.number }}
+          path: test-results/
+          retention-days: 14
