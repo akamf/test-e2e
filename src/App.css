@@ -1,0 +1,54 @@
+.container {
+  max-width: 360px;
+  margin: 80px auto;
+  padding: 32px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 8px;
+  text-align: left;
+}
+
+.container h1 {
+  margin-top: 0;
+  margin-bottom: 24px;
+  font-size: 28px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+input {
+  padding: 8px 10px;
+  font-size: 16px;
+  border: 1px solid var(--border, #ccc);
+  border-radius: 6px;
+}
+
+button {
+  padding: 10px 16px;
+  font-size: 16px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: #4a7cff;
+  color: white;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #3b66d9;
+}
+
+.error {
+  color: #c0392b;
+  margin: 0;
+  font-size: 14px;
+}
